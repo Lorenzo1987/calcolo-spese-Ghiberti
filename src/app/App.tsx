@@ -222,7 +222,6 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
   const panel = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState({ width: 0, height: 0 });
   const [expensePage, setExpensePage] = useState(0);
-  const [apartmentPage, setApartmentPage] = useState(0);
 
   useEffect(() => {
     const element = panel.current;
@@ -241,22 +240,17 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
   const fixedWidth = nameWidth + residentWidth + totalWidth;
   const columns = Math.max(1, Math.min(expenses.length, Math.floor((space.width - fixedWidth) / (compact ? 84 : 94))));
   const pagedExpenses = columns < expenses.length;
-  // At readable text sizes, reserve 38px per row and up to 90px for the header and totals.
-  const pagedApartments = space.height < 90 + 38 * apartments.length + (pagedExpenses ? 50 : 0);
-  const rows = pagedApartments ? Math.max(1, Math.min(apartments.length, Math.floor((space.height - 140) / 38))) : apartments.length;
   const currentExpensePage = Math.min(expensePage, Math.ceil(expenses.length / columns) - 1);
-  const currentApartmentPage = Math.min(apartmentPage, Math.ceil(apartments.length / rows) - 1);
   const firstExpense = currentExpensePage * columns;
-  const firstApartment = currentApartmentPage * rows;
   const visibleExpenses = expenses.slice(firstExpense, firstExpense + columns);
-  const visibleApartments = apartments.slice(firstApartment, firstApartment + rows);
+  const visibleApartments = apartments;
   const money = "border-l border-white/10 px-1.5 text-right tabular-nums [overflow-wrap:anywhere]";
   const total = `${money} bg-[#CFC5A8]/5 font-semibold text-[#CFC5A8]`;
 
   return (
     <div ref={panel} className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-      <div className="min-h-0 flex-1 border border-white/10">
-        <table className="h-full w-full table-fixed border-collapse text-sm leading-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border border-white/10">
+        <table className="w-full min-h-full table-fixed border-collapse text-sm leading-4">
           <caption className="sr-only">Quote per appartamento (euro)</caption>
           <colgroup>
             <col style={{ width: nameWidth }} />
@@ -279,7 +273,7 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
           </thead>
           <tbody>
             {visibleApartments.map((apt, index) => (
-              <tr key={apt.id} className={`border-t border-white/10 ${(firstApartment + index) % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
+              <tr key={apt.id} className={`border-t border-white/10 ${index % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
                 <th scope="row" className="px-1.5 py-0.5 text-left font-medium" title={apt.customName.trim() || apt.defaultLabel}>
                   {apt.customName.trim() && <span className="block truncate">{apt.customName.trim()}</span>}
                   <span className="block text-sm text-[#B8B4AA]">{apt.floor}° · Int. {apt.unit}</span>
@@ -302,10 +296,9 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
           </tfoot>
         </table>
       </div>
-      {(pagedApartments || pagedExpenses) && (
+      {pagedExpenses && (
         <div className="flex h-11 shrink-0 items-center gap-2">
-          {pagedApartments && <PageRange label="Alloggi" size={rows} count={apartments.length} page={currentApartmentPage} onChange={setApartmentPage} />}
-          {pagedExpenses && <PageRange label="Voci" size={columns} count={expenses.length} page={currentExpensePage} onChange={setExpensePage} />}
+          <PageRange label="Voci" size={columns} count={expenses.length} page={currentExpensePage} onChange={setExpensePage} />
         </div>
       )}
     </div>
