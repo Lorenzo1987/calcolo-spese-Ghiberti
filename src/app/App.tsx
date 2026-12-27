@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Users, Trash2, Plus, Euro, Home, BarChart3, Pencil, Printer, LayoutGrid, X } from "lucide-react";
+import { Users, Trash2, Plus, Euro, Home, BarChart3, Pencil, Printer, LayoutGrid, ChevronLeft, ChevronRight, X } from "lucide-react";
 
 type SplitType = "appartamento" | "abitante" | "piano";
 type Tab = "condomini" | "spese" | "reparto";
@@ -197,108 +197,104 @@ function fmt(n: number) {
 
 const repartoButton = "inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 border border-[#CFC5A8]/30 px-2 text-sm font-medium text-[#CFC5A8] hover:bg-[#CFC5A8]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CFC5A8] sm:px-3";
 
-function PageRange({ label, size, count, page, onChange }: {
-  label: string; size: number; count: number; page: number; onChange: (page: number) => void;
-}) {
-  return (
-    <label className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-[#D0CCC2] sm:flex-none">
-      <span>{label}</span>
-      <select
-        className="h-11 min-w-0 rounded border border-[#CFC5A8]/30 bg-[#1E1E1E] px-1 text-[#EDEAE3] focus-visible:outline-2 focus-visible:outline-[#CFC5A8]"
-        value={page}
-        onChange={(event) => onChange(Number(event.target.value))}
-      >
-        {Array.from({ length: Math.ceil(count / size) }, (_, index) => (
-          <option key={index} value={index}>{index * size + 1}-{Math.min(count, (index + 1) * size)}/{count}</option>
-        ))}
-      </select>
-    </label>
-  );
-}
+const repartoBtn = "inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CFC5A8]";
 
 function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }: {
   apartments: ApartmentBreakdown[]; expenses: ActiveExpense[]; totalInhabitants: number; totalExpenses: number;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const [space, setSpace] = useState({ width: 0, height: 0 });
-  const [expensePage, setExpensePage] = useState(0);
+  const [page, setPage] = useState(0);
+  const pageCount = Math.max(1, Math.ceil(apartments.length / 2));
+  const currentPage = Math.min(page, pageCount - 1);
+  const pair = apartments.slice(currentPage * 2, currentPage * 2 + 2);
 
-  useEffect(() => {
-    const element = panel.current;
-    if (!element) return;
-    const measure = () => setSpace({ width: element.clientWidth, height: element.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const criterion = (expense: ActiveExpense) => {
+    if (expense.splitType === "appartamento") return `Per Appartamento · ${apartments.length} apt.`;
+    if (expense.splitType === "abitante") return `Per Abitante · ${totalInhabitants} ab.`;
+    return `Per Piano · ${new Set(apartments.map((a) => a.floor)).size} piani`;
+  };
 
-  const compact = space.width < 540;
-  const nameWidth = compact ? 68 : 156;
-  const residentWidth = compact ? 28 : 44;
-  const totalWidth = compact ? 58 : 100;
-  const fixedWidth = nameWidth + residentWidth + totalWidth;
-  const columns = compact ? Math.min(expenses.length, 2) : Math.max(1, Math.min(expenses.length, Math.floor((space.width - fixedWidth) / 94)));
-  const pagedExpenses = columns < expenses.length;
-  const currentExpensePage = Math.min(expensePage, Math.ceil(expenses.length / columns) - 1);
-  const firstExpense = currentExpensePage * columns;
-  const visibleExpenses = expenses.slice(firstExpense, firstExpense + columns);
-  const visibleApartments = apartments;
-  const money = "border-l border-white/10 px-1.5 text-right tabular-nums [overflow-wrap:anywhere]";
-  const total = `${money} bg-[#CFC5A8]/5 font-semibold text-[#CFC5A8]`;
+  const shareOf = (apt: ApartmentBreakdown, expenseId: string) =>
+    apt.shares.find((s) => s.expense.id === expenseId)?.amount ?? 0;
+
+  const aptName = (apt: Apartment) => apt.customName.trim() || `Int. ${apt.unit}`;
+
+  const header = (cols: ApartmentBreakdown[]) => (
+    <thead className="border-b border-zinc-800 bg-zinc-900">
+      <tr>
+        <th scope="col" className="px-4 py-3.5 text-left font-medium">Voce di Spesa</th>
+        {cols.map((apt) => (
+          <th key={apt.id} scope="col" className="border-l border-zinc-800/60 px-3 py-3.5 text-right font-medium">
+            <span className="block max-w-[104px] truncate text-xs" title={apt.customName.trim() || apt.defaultLabel}>{aptName(apt)}</span>
+            <span className="block text-[10px] font-normal text-zinc-500">{apt.inhabitants} ab.</span>
+          </th>
+        ))}
+        <th scope="col" className="px-4 py-3.5 text-right font-medium">Totale</th>
+      </tr>
+    </thead>
+  );
+
+  const rows = (cols: ApartmentBreakdown[]) => (
+    <tbody className="divide-y divide-zinc-800">
+      {expenses.map((expense) => (
+        <tr key={expense.id}>
+          <th scope="row" className="px-4 py-4 text-left font-medium" title={expense.label}>
+            <span className="block [overflow-wrap:anywhere]">{expense.label}</span>
+            <span className="mt-1 inline-block rounded border border-sky-800/50 bg-sky-950/80 px-2 py-0.5 text-xs text-sky-400">{criterion(expense)}</span>
+          </th>
+          {cols.map((apt) => (
+            <td key={apt.id} className="whitespace-nowrap border-l border-zinc-800/60 px-3 py-4 text-right tabular-nums" title={`€ ${fmt(shareOf(apt, expense.id))}`}>
+              {fmt(shareOf(apt, expense.id))}
+            </td>
+          ))}
+          <td className="whitespace-nowrap border-l border-zinc-800/60 px-4 py-4 text-right font-semibold tabular-nums">{fmt(expense.parsed)}</td>
+        </tr>
+      ))}
+    </tbody>
+  );
+
+  const footer = (cols: ApartmentBreakdown[]) => (
+    <tfoot className="border-t-2 border-zinc-700 bg-zinc-900 font-bold">
+      <tr>
+        <th scope="row" className="px-4 py-4 text-left">Totale €</th>
+        {cols.map((apt) => (
+          <td key={apt.id} className="whitespace-nowrap border-l border-zinc-800/60 px-3 py-4 text-right tabular-nums">{fmt(apt.total)}</td>
+        ))}
+        <td className="whitespace-nowrap px-4 py-4 text-right tabular-nums">{fmt(totalExpenses)}</td>
+      </tr>
+    </tfoot>
+  );
 
   return (
-    <div ref={panel} className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border border-white/10">
-        <table className="reparto-table w-full min-h-full table-fixed border-collapse text-sm leading-4">
-          <caption className="sr-only">Quote per appartamento (euro)</caption>
-          <colgroup>
-            <col style={{ width: nameWidth }} />
-            <col style={{ width: residentWidth }} />
-            {visibleExpenses.map((expense) => <col key={expense.id} />)}
-            <col style={{ width: totalWidth }} />
-          </colgroup>
-          <thead className="h-12 bg-[#1E1E1E] sm:h-14">
-            <tr>
-              <th scope="col" className="px-1.5 text-left font-medium"><abbr title="Appartamento" className="no-underline">{compact ? "App." : "Appartamento"}</abbr></th>
-              <th scope="col" className="border-l border-white/10 text-center font-medium"><abbr title="Abitanti" className="no-underline">Ab.</abbr></th>
-              {visibleExpenses.map((expense) => (
-                <th key={expense.id} scope="col" className="border-l border-white/10 px-1.5 text-right font-medium">
-                  <span className="line-clamp-2 [overflow-wrap:anywhere]" title={expense.label}>{expense.label}</span>
-                  <span title={SPLIT_LABELS[expense.splitType].long} className={`inline-block whitespace-nowrap text-xs ${SPLIT_LABELS[expense.splitType].cls}`}>{SPLIT_LABELS[expense.splitType].short}</span>
-                </th>
-              ))}
-              <th scope="col" className={total}>Totale</th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleApartments.map((apt, index) => (
-              <tr key={apt.id} className={`h-10 border-t border-white/10 sm:h-12 ${index % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
-                <th scope="row" className="px-1.5 py-2 text-left font-medium" title={apt.customName.trim() || apt.defaultLabel}>
-                  {apt.customName.trim() && <span className="block truncate">{apt.customName.trim()}</span>}
-                  <span className="block text-sm text-[#B8B4AA]">{apt.floor}° · Int. {apt.unit}</span>
-                </th>
-                <td className="border-l border-white/10 px-0.5 py-2 text-center tabular-nums [overflow-wrap:anywhere]">{apt.inhabitants}</td>
-                {apt.shares.slice(firstExpense, firstExpense + columns).map((share) => (
-                  <td key={share.expense.id} className={money} title={`€ ${fmt(share.amount)}`}>{fmt(share.amount)}</td>
-                ))}
-                <td className={total} title={`€ ${fmt(apt.total)}`}>{fmt(apt.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot className="h-8 border-t border-[#CFC5A8]/30 bg-[#1E1E1E] font-semibold">
-            <tr>
-              <th scope="row" className="px-1.5 text-left">Totale €</th>
-              <td className="border-l border-white/10 px-0.5 text-center tabular-nums [overflow-wrap:anywhere]">{totalInhabitants}</td>
-              {visibleExpenses.map((expense) => <td key={expense.id} className={money} title={`€ ${fmt(expense.parsed)}`}>{fmt(expense.parsed)}</td>)}
-              <td className={total} title={`€ ${fmt(totalExpenses)}`}>{fmt(totalExpenses)}</td>
-            </tr>
-          </tfoot>
+    <div className="flex flex-col gap-3">
+      <div className="hidden overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 md:block">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">Quote per voce di spesa ed appartamento (euro)</caption>
+          {header(apartments)}
+          {rows(apartments)}
+          {footer(apartments)}
         </table>
       </div>
-      {pagedExpenses && (
-        <div className="flex h-11 shrink-0 items-center gap-2">
-          <PageRange label="Voci" size={columns} count={expenses.length} page={currentExpensePage} onChange={setExpensePage} />
+
+      <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 md:hidden">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">Quote per voce di spesa ed appartamento (euro)</caption>
+          {header(pair)}
+          {rows(pair)}
+          {footer(pair)}
+        </table>
+      </div>
+
+      {apartments.length > 2 && (
+        <div className="flex items-center justify-between gap-3 md:hidden">
+          <button type="button" aria-label="Appartamenti precedenti" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-white disabled:opacity-40">
+            <ChevronLeft size={18} aria-hidden="true" />
+          </button>
+          <span className="text-sm text-[#B8B4AA]">App. {currentPage * 2 + 1}-{Math.min(apartments.length, (currentPage + 1) * 2)}/{apartments.length}</span>
+          <button type="button" aria-label="Appartamenti successivi" disabled={currentPage >= pageCount - 1} onClick={() => setPage(currentPage + 1)}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-zinc-700 bg-zinc-900 text-white disabled:opacity-40">
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
         </div>
       )}
     </div>
@@ -384,12 +380,12 @@ export default function App() {
   const serif = { fontFamily: "'Playfair Display', Georgia, serif" };
 
   return (
-    <div id="condominio-app" className={tab === "reparto" ? "flex h-dvh flex-col" : "min-h-dvh"} style={{ ...DARK, background: "#0C0C0C", color: "#EDEAE3" }}>
+    <div id="condominio-app" className="min-h-dvh" style={{ ...DARK, background: "#0C0C0C", color: "#EDEAE3" }}>
       <style>{PRINT_CSS}</style>
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className={`no-print shrink-0 ${tab === "reparto" ? "[@media(max-height:600px)]:hidden" : ""}`} style={{ background: "#161616", borderBottom: "1px solid rgba(255,255,255,0.09)", paddingTop: tab === "reparto" ? "max(0px, env(safe-area-inset-top))" : undefined }}>
-        <div className={`mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-4 gap-y-3 ${tab === "reparto" ? "px-3 py-3 sm:px-6" : "px-4 py-6 sm:px-6"}`} style={{ ...CONTENT_PAD, paddingTop: tab === "reparto" ? "max(12px, env(safe-area-inset-top))" : "max(24px, env(safe-area-inset-top))" }}>
+      <header className="no-print shrink-0" style={{ background: "#161616", borderBottom: "1px solid rgba(255,255,255,0.09)" }}>
+        <div className="mx-auto flex max-w-5xl flex-wrap items-start justify-between gap-x-4 gap-y-3 px-4 py-6 sm:px-6" style={{ ...CONTENT_PAD, paddingTop: "max(24px, env(safe-area-inset-top))" }}>
           <div style={{ minWidth: 0 }}>
             <p style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: "0.2em", color: "#7A776F", textTransform: "uppercase", marginBottom: 6 }}>
               Gestione Spese Condominiali
@@ -407,24 +403,24 @@ export default function App() {
 
       {/* ── Tabs ───────────────────────────────────────────────── */}
       <div className="no-print shrink-0" style={{ background: "#161616", borderBottom: "1px solid rgba(255,255,255,0.09)", position: "sticky", top: 0, zIndex: 20 }}>
-        <div className={tab === "reparto" ? "mx-auto max-w-5xl px-2 sm:px-6" : "mx-auto max-w-5xl px-4 sm:px-6"} style={CONTENT_PAD}>
+        <div className="mx-auto max-w-5xl px-4 sm:px-6" style={CONTENT_PAD}>
           <nav style={{ display: "flex" }}>
             {tabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? "page" : undefined}
-                className={tab === "reparto" ? "flex flex-1 items-center justify-center min-h-11 px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#CFC5A8] sm:flex-none sm:justify-start sm:px-5" : undefined}
+                className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#CFC5A8]"
                 style={{
                   display: "flex", alignItems: "center", gap: 8,
-                  padding: tab === "reparto" ? undefined : "14px 20px", fontSize: 14,
+                  padding: "14px 20px", fontSize: 14,
                   borderBottom: `2px solid ${tab === t.id ? "#CFC5A8" : "transparent"}`,
                   color: tab === t.id ? "#CFC5A8" : "#7A776F",
                   fontWeight: tab === t.id ? 500 : 400,
                   background: "none", cursor: "pointer", transition: "color 0.15s",
                 }}
               >
-                <span className={tab === "reparto" ? "hidden sm:inline" : undefined} style={{ fontFamily: "monospace", fontSize: 10, opacity: 0.5 }}>{t.num}</span>
+                <span style={{ fontFamily: "monospace", fontSize: 10, opacity: 0.5 }}>{t.num}</span>
                 {t.icon}
                 {t.label}
               </button>
@@ -434,7 +430,7 @@ export default function App() {
       </div>
 
       {/* ── Content ────────────────────────────────────────────── */}
-      <main className={`no-print mx-auto w-full min-w-0 ${tab === "reparto" ? "flex min-h-0 max-w-5xl flex-1 flex-col px-2 py-2 sm:px-6 sm:py-3" : "max-w-5xl px-4 py-8 sm:px-6"}`} style={tab === "reparto" ? CONTENT_PAD : { ...CONTENT_PAD, paddingBottom: SCREEN_BOTTOM }}>
+      <main className="no-print mx-auto w-full min-w-0 max-w-5xl px-4 py-8 sm:px-6" style={{ ...CONTENT_PAD, paddingBottom: SCREEN_BOTTOM }}>
 
         {/* ══ CONDOMINI ════════════════════════════════════════ */}
         {tab === "condomini" && (
@@ -682,18 +678,18 @@ export default function App() {
 
         {/* ══ REPARTO ══════════════════════════════════════════ */}
         {tab === "reparto" && (
-          <section className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3" aria-labelledby="reparto-title">
-            <div className="reparto-toolbar">
+          <section aria-labelledby="reparto-title">
+            <div className="my-4 flex flex-wrap items-center justify-between gap-3">
               <h2 id="reparto-title" className="min-w-0 text-xl font-semibold" style={serif}>Reparto Spese</h2>
-              <div className="reparto-actions">
-                <button type="button" className={repartoButton} aria-haspopup="dialog" aria-controls="summary-dialog" onClick={() => summaryDialogRef.current?.showModal()}>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <button type="button" className={repartoBtn} aria-haspopup="dialog" aria-controls="summary-dialog" onClick={() => summaryDialogRef.current?.showModal()}>
                   <LayoutGrid size={16} aria-hidden="true" />
-                  {SUMMARY_TITLE}
+                  Riepilogo per appartamento
                 </button>
                 {totalExpenses > 0 && (
-                  <button type="button" className={repartoButton} aria-label="Stampa riepilogo" title="Stampa riepilogo" onClick={() => { preparePrint(); window.print(); }}>
+                  <button type="button" className={repartoBtn} onClick={() => { preparePrint(); window.print(); }}>
                     <Printer size={16} aria-hidden="true" />
-                    <span className="hidden sm:inline">Stampa riepilogo</span>
+                    Stampa riepilogo
                   </button>
                 )}
               </div>
