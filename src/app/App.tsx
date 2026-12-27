@@ -64,8 +64,8 @@ const INITIAL_EXPENSES: Expense[] = [
 ];
 
 const SPLIT_LABELS: Record<SplitType, { short: string; long: string; cls: string }> = {
-  appartamento: { short: "+8 apt.", long: "Per Appartamento", cls: "border-blue-500/40 text-blue-400" },
-  abitante:     { short: "+ ab.",   long: "Per Abitante",     cls: "border-emerald-500/40 text-emerald-400" },
+  appartamento: { short: "÷8 apt.", long: "Per Appartamento", cls: "border-blue-500/40 text-blue-400" },
+  abitante:     { short: "÷ ab.",   long: "Per Abitante",     cls: "border-emerald-500/40 text-emerald-400" },
   piano:        { short: "÷ piano", long: "Per Piano",        cls: "border-amber-500/40 text-amber-400" },
 };
 
@@ -201,7 +201,7 @@ function PageRange({ label, size, count, page, onChange }: {
   label: string; size: number; count: number; page: number; onChange: (page: number) => void;
 }) {
   return (
-    <label className="page-range flex min-w-0 flex-1 items-center gap-1.5 text-sm text-[#D0CCC2] sm:flex-none">
+    <label className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-[#D0CCC2] sm:flex-none">
       <span>{label}</span>
       <select
         className="h-11 min-w-0 rounded border border-[#CFC5A8]/30 bg-[#1E1E1E] px-1 text-[#EDEAE3] focus-visible:outline-2 focus-visible:outline-[#CFC5A8]"
@@ -209,7 +209,7 @@ function PageRange({ label, size, count, page, onChange }: {
         onChange={(event) => onChange(Number(event.target.value))}
       >
         {Array.from({ length: Math.ceil(count / size) }, (_, index) => (
-          <option key={index} value={index}>{index * size + 1}–{Math.min(count, (index + 1) * size)}/{count}</option>
+          <option key={index} value={index}>{index * size + 1}–{Math.min(count, (index + 1) * size)} / {count}</option>
         ))}
       </select>
     </label>
@@ -234,11 +234,11 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
   }, []);
 
   const compact = space.width < 540;
-  const nameWidth = compact ? 68 : 156;
-  const residentWidth = compact ? 28 : 44;
-  const totalWidth = compact ? 58 : 100;
+  const nameWidth = compact ? 94 : 156;
+  const residentWidth = compact ? 34 : 44;
+  const totalWidth = compact ? 80 : 100;
   const fixedWidth = nameWidth + residentWidth + totalWidth;
-  const columns = Math.max(1, Math.min(expenses.length, Math.floor((space.width - fixedWidth) / (compact ? 76 : 94))));
+  const columns = Math.max(1, Math.min(expenses.length, Math.floor((space.width - fixedWidth) / (compact ? 84 : 94))));
   const pagedExpenses = columns < expenses.length;
   const currentExpensePage = Math.min(expensePage, Math.ceil(expenses.length / columns) - 1);
   const firstExpense = currentExpensePage * columns;
@@ -250,7 +250,7 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
   return (
     <div ref={panel} className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border border-white/10">
-        <table className="reparto-table w-full min-h-full table-fixed border-collapse text-sm leading-4">
+        <table className="w-full min-h-full table-fixed border-collapse text-sm leading-4">
           <caption className="sr-only">Quote per appartamento (euro)</caption>
           <colgroup>
             <col style={{ width: nameWidth }} />
@@ -273,12 +273,12 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
           </thead>
           <tbody>
             {visibleApartments.map((apt, index) => (
-              <tr key={apt.id} className={`h-12 border-t border-white/10 ${index % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
-                <th scope="row" className="px-1.5 py-2 text-left font-medium" title={apt.customName.trim() || apt.defaultLabel}>
+              <tr key={apt.id} className={`border-t border-white/10 ${index % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
+                <th scope="row" className="px-1.5 py-0.5 text-left font-medium" title={apt.customName.trim() || apt.defaultLabel}>
                   {apt.customName.trim() && <span className="block truncate">{apt.customName.trim()}</span>}
                   <span className="block text-sm text-[#B8B4AA]">{apt.floor}° · Int. {apt.unit}</span>
                 </th>
-                <td className="border-l border-white/10 px-0.5 py-2 text-center tabular-nums [overflow-wrap:anywhere]">{apt.inhabitants}</td>
+                <td className="border-l border-white/10 px-0.5 text-center tabular-nums [overflow-wrap:anywhere]">{apt.inhabitants}</td>
                 {apt.shares.slice(firstExpense, firstExpense + columns).map((share) => (
                   <td key={share.expense.id} className={money} title={`€ ${fmt(share.amount)}`}>{fmt(share.amount)}</td>
                 ))}
@@ -388,8 +388,8 @@ export default function App() {
       <style>{PRINT_CSS}</style>
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="no-print shrink-0" style={{ background: "#161616", borderBottom: "1px solid rgba(255,255,255,0.09)" }}>
-        <div className={`mx-auto grid max-w-5xl items-end gap-3 ${tab === "reparto" ? "px-3 py-3 sm:px-6" : "px-4 py-6 sm:px-6"}`} style={{ ...CONTENT_PAD, paddingTop: tab === "reparto" ? "max(12px, env(safe-area-inset-top))" : "max(24px, env(safe-area-inset-top))", gridTemplateColumns: "minmax(0, 1fr) auto" }}>
+      <header className={`no-print shrink-0 ${tab === "reparto" ? "[@media(max-height:600px)]:hidden" : ""}`} style={{ background: "#161616", borderBottom: "1px solid rgba(255,255,255,0.09)", paddingTop: tab === "reparto" ? "max(0px, env(safe-area-inset-top))" : undefined }}>
+        <div className={`mx-auto flex max-w-5xl flex-wrap items-end justify-between gap-x-4 gap-y-3 ${tab === "reparto" ? "px-3 py-3 sm:px-6" : "px-4 py-6 sm:px-6"}`} style={{ ...CONTENT_PAD, paddingTop: tab === "reparto" ? "max(12px, env(safe-area-inset-top))" : "max(24px, env(safe-area-inset-top))" }}>
           <div style={{ minWidth: 0 }}>
             <p style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: "0.2em", color: "#7A776F", textTransform: "uppercase", marginBottom: 6 }}>
               Gestione Spese Condominiali
@@ -397,7 +397,7 @@ export default function App() {
             <h1 style={{ ...serif, fontSize: "clamp(22px, 6vw, 30px)", fontWeight: 600, lineHeight: 1.2, color: "#EDEAE3" }}>Reparto Spese</h1>
             <p style={{ fontSize: 14, color: "#7A776F", marginTop: 6 }}>8 appartamenti · 4 piani · calcolo per tipologia</p>
           </div>
-          <div style={{ minWidth: 0, flexShrink: 0, textAlign: "right" }}>
+          <div style={{ flexShrink: 0 }}>
             <p style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: "0.15em", color: "#7A776F", textTransform: "uppercase" }}>Totale Spese</p>
             <p style={{ fontFamily: "monospace", fontSize: "clamp(20px, 5vw, 24px)", fontWeight: 600, color: "#CFC5A8", marginTop: 2 }}>€ {fmt(totalExpenses)}</p>
             <p style={{ fontSize: 12, color: "#7A776F", marginTop: 2 }}>{totalInhabitants} {totalInhabitants === 1 ? "abitante" : "abitanti"} totali</p>
@@ -414,7 +414,7 @@ export default function App() {
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? "page" : undefined}
-                className="flex min-h-11 flex-1 items-center justify-center px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#CFC5A8] sm:flex-none sm:justify-start sm:px-5"
+                className={tab === "reparto" ? "flex flex-1 items-center justify-center min-h-11 px-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#CFC5A8] sm:flex-none sm:justify-start sm:px-5" : undefined}
                 style={{
                   display: "flex", alignItems: "center", gap: 8,
                   padding: tab === "reparto" ? undefined : "14px 20px", fontSize: 14,
@@ -458,12 +458,12 @@ export default function App() {
                     <span style={{ fontFamily: "monospace", fontSize: 10, color: "rgba(122,119,111,0.5)", flexShrink: 0 }}>coeff. ×{floor}</span>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }} className="sm:gap-4 lg:gap-6">
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16 }} className="sm:grid-cols-2 sm:gap-4 lg:gap-6">
                     {apartments.filter((a) => a.floor === floor).map((apt) => {
                       const pct = totalInhabitants > 0 ? (apt.inhabitants / totalInhabitants) * 100 : 0;
                       const isEditing = editingId === apt.id;
                       return (
-                        <div key={apt.id} className="min-w-0 p-2.5 sm:p-5" style={{ background: "#161616", border: "1px solid rgba(255,255,255,0.09)", transition: "border-color 0.15s" }}>
+                        <div key={apt.id} style={{ background: "#161616", border: "1px solid rgba(255,255,255,0.09)", padding: 16, transition: "border-color 0.15s" }} className="sm:p-5">
                           {/* Name row */}
                           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8, marginBottom: 16 }}>
                             <div style={{ flex: 1, minWidth: 0 }}>
@@ -528,17 +528,17 @@ export default function App() {
                           </div>
 
                           {/* Quota bar */}
-                          {
+                          {apt.inhabitants > 0 && (
                             <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid rgba(255,255,255,0.09)" }}>
                               <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                                 <span style={{ fontFamily: "monospace", fontSize: 10, color: "#7A776F", textTransform: "uppercase", letterSpacing: "0.1em" }}>Quota</span>
-                                <span style={{ fontFamily: "monospace", fontSize: 11, color: "#EDEAE3", fontWeight: 500 }}>{pct.toFixed(1)}%</span>
+                                <span style={{ fontFamily: "monospace", fontSize: 11, color: "#CFC5A8", fontWeight: 500 }}>{pct.toFixed(1)}%</span>
                               </div>
                               <div style={{ height: 2, background: "#1A1A1A", overflow: "hidden" }}>
-                                <div style={{ height: "100%", width: `${pct}%`, background: "#EDEAE3", transition: "width 0.3s" }} />
+                                <div style={{ height: "100%", width: `${pct}%`, background: "#CFC5A8", transition: "width 0.3s" }} />
                               </div>
                             </div>
-                          }
+                          )}
                         </div>
                       );
                     })}
@@ -583,10 +583,10 @@ export default function App() {
 
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {expenses.map((expense) => (
-                <div key={expense.id} className="expense-row">
-                  <div className="expense-title">
+                <div key={expense.id} style={{ background: "#161616", border: "1px solid rgba(255,255,255,0.09)", padding: "12px 16px" }} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
                     <span style={{ fontSize: 20, flexShrink: 0 }}>{expense.emoji}</span>
-                    <div className="expense-title-copy">
+                    <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontWeight: 500, margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{expense.label}</p>
                       <p style={{ fontFamily: "monospace", fontSize: 10, color: "#7A776F", textTransform: "uppercase", letterSpacing: "0.1em", marginTop: 2 }}>
                         {expense.fixed ? "Voce fissa" : "Voce personalizzata"}
@@ -594,11 +594,14 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="expense-criterion" style={{ position: "relative" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  {/* Split selector */}
+                  <div style={{ position: "relative", flexShrink: 0 }}>
                     <select
                       value={expense.splitType}
                       onChange={(e) => updateSplit(expense.id, e.target.value as SplitType)}
-                      className={`expense-select ${SPLIT_LABELS[expense.splitType].cls}`}
+                      className={`${SPLIT_LABELS[expense.splitType].cls} min-h-11`}
+                      style={{ appearance: "none", paddingRight: 24, paddingLeft: 10, paddingTop: 8, paddingBottom: 8, background: "transparent", fontFamily: "monospace", fontSize: 12, cursor: "pointer", border: "1px solid" }}
                     >
                       <option value="appartamento" style={{ background: "#1E1E1E", color: "#EDEAE3" }}>Per Appartamento</option>
                       <option value="abitante"     style={{ background: "#1E1E1E", color: "#EDEAE3" }}>Per Abitante</option>
@@ -607,7 +610,8 @@ export default function App() {
                     <span style={{ position: "absolute", right: 6, top: "50%", transform: "translateY(-50%)", fontSize: 10, pointerEvents: "none", opacity: 0.6 }}>▾</span>
                   </div>
 
-                  <div className="expense-amount">
+                  {/* Amount */}
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flex: 1, minWidth: 0 }}>
                     <span style={{ fontFamily: "monospace", fontSize: 14, color: "#7A776F" }}>€</span>
                     <input
                       type="text"
@@ -615,14 +619,17 @@ export default function App() {
                       value={expense.amount}
                       onChange={(e) => updateAmount(expense.id, e.target.value)}
                       placeholder="0,00"
+                      className="min-h-11 flex-1"
+                      style={{ width: "100%", textAlign: "right", fontFamily: "monospace", fontSize: 16, background: "#1E1E1E", border: "none", padding: "8px 12px", color: "#EDEAE3", outline: "none", minWidth: 0 }}
                     />
                   </div>
 
                   {!expense.fixed && (
-                    <button onClick={() => removeExpense(expense.id)} aria-label="Elimina voce" className="expense-delete">
+                    <button onClick={() => removeExpense(expense.id)} aria-label="Elimina voce" className="min-h-11 min-w-11 -m-1" style={{ display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", color: "rgba(122,119,111,0.4)", flexShrink: 0 }}>
                       <Trash2 size={16} />
                     </button>
                   )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -676,9 +683,9 @@ export default function App() {
         {/* ══ REPARTO ══════════════════════════════════════════ */}
         {tab === "reparto" && (
           <section className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3" aria-labelledby="reparto-title">
-            <div className="reparto-toolbar">
-              <h2 id="reparto-title" className="min-w-0 text-xl font-semibold" style={serif}>Reparto Spese</h2>
-              <div className="reparto-actions">
+            <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2">
+              <h2 id="reparto-title" className="basis-full text-xl font-semibold sm:basis-auto" style={serif}>Reparto Spese</h2>
+              <div className="flex min-w-0 flex-wrap gap-2">
                 <button type="button" className={repartoButton} aria-haspopup="dialog" aria-controls="summary-dialog" onClick={() => summaryDialogRef.current?.showModal()}>
                   <LayoutGrid size={16} aria-hidden="true" />
                   {SUMMARY_TITLE}
