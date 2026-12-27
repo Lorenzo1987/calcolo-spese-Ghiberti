@@ -1,0 +1,158 @@
+@import './fonts.css';
+@import './tailwind.css';
+@import './theme.css';
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+button,
+input,
+select {
+  max-width: 100%;
+}
+
+.expense-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  background: #161616;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.expense-title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.expense-title-copy {
+  min-width: 0;
+}
+
+.expense-criterion {
+  min-width: 0;
+}
+
+.expense-select {
+  min-height: 44px;
+  max-width: 100%;
+  appearance: none;
+  padding: 8px 24px 8px 10px;
+  background: transparent;
+  border: 1px solid;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.expense-amount {
+  display: flex;
+  width: 112px;
+  min-width: 112px;
+  align-items: center;
+  gap: 6px;
+}
+
+.expense-amount input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: #1e1e1e;
+  border: 0;
+  color: #edeae3;
+  font-family: monospace;
+  font-size: 16px;
+  text-align: right;
+  outline: none;
+}
+
+.expense-delete {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin: -4px;
+  background: none;
+  border: 0;
+  color: rgba(122, 119, 111, 0.4);
+  cursor: pointer;
+}
+
+.reparto-toolbar {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-range {
+  flex: 0 0 auto;
+}
+
+.reparto-actions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 639px) {
+  .expense-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "title delete"
+      "criterion amount";
+    gap: 12px 8px;
+    padding: 12px;
+  }
+
+  .expense-title {
+    grid-area: title;
+  }
+
+  .expense-criterion {
+    grid-area: criterion;
+  }
+
+  .expense-criterion .expense-select {
+    width: 100%;
+  }
+
+  .expense-amount {
+    grid-area: amount;
+    width: 112px;
+    min-width: 112px;
+  }
+
+  .expense-delete {
+    grid-area: delete;
+  }
+
+  .reparto-toolbar {
+    align-items: flex-start;
+  }
+
+  .reparto-actions {
+    flex-shrink: 0;
+  }
+}
