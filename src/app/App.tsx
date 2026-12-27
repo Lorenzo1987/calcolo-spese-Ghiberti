@@ -64,8 +64,8 @@ const INITIAL_EXPENSES: Expense[] = [
 ];
 
 const SPLIT_LABELS: Record<SplitType, { short: string; long: string; cls: string }> = {
-  appartamento: { short: "÷8 apt.", long: "Per Appartamento", cls: "border-blue-500/40 text-blue-400" },
-  abitante:     { short: "÷ ab.",   long: "Per Abitante",     cls: "border-emerald-500/40 text-emerald-400" },
+  appartamento: { short: "+8 apt.", long: "Per Appartamento", cls: "border-blue-500/40 text-blue-400" },
+  abitante:     { short: "+ ab.",   long: "Per Abitante",     cls: "border-emerald-500/40 text-emerald-400" },
   piano:        { short: "÷ piano", long: "Per Piano",        cls: "border-amber-500/40 text-amber-400" },
 };
 
@@ -209,7 +209,7 @@ function PageRange({ label, size, count, page, onChange }: {
         onChange={(event) => onChange(Number(event.target.value))}
       >
         {Array.from({ length: Math.ceil(count / size) }, (_, index) => (
-          <option key={index} value={index}>{index * size + 1}–{Math.min(count, (index + 1) * size)} / {count}</option>
+          <option key={index} value={index}>{index * size + 1}-{Math.min(count, (index + 1) * size)}/{count}</option>
         ))}
       </select>
     </label>
@@ -250,7 +250,7 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
   return (
     <div ref={panel} className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain border border-white/10">
-        <table className="w-full min-h-full table-fixed border-collapse text-sm leading-4">
+        <table className="reparto-table w-full min-h-full table-fixed border-collapse text-sm leading-4">
           <caption className="sr-only">Quote per appartamento (euro)</caption>
           <colgroup>
             <col style={{ width: nameWidth }} />
@@ -258,7 +258,7 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
             {visibleExpenses.map((expense) => <col key={expense.id} />)}
             <col style={{ width: totalWidth }} />
           </colgroup>
-          <thead className="h-14 bg-[#1E1E1E]">
+          <thead className="h-12 bg-[#1E1E1E] sm:h-14">
             <tr>
               <th scope="col" className="px-1.5 text-left font-medium"><abbr title="Appartamento" className="no-underline">{compact ? "App." : "Appartamento"}</abbr></th>
               <th scope="col" className="border-l border-white/10 text-center font-medium"><abbr title="Abitanti" className="no-underline">Ab.</abbr></th>
@@ -273,12 +273,12 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
           </thead>
           <tbody>
             {visibleApartments.map((apt, index) => (
-              <tr key={apt.id} className={`border-t border-white/10 ${index % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
-                <th scope="row" className="px-1.5 py-0.5 text-left font-medium" title={apt.customName.trim() || apt.defaultLabel}>
+              <tr key={apt.id} className={`h-10 border-t border-white/10 sm:h-12 ${index % 2 === 0 ? "bg-[#161616]" : "bg-[#0C0C0C]"}`}>
+                <th scope="row" className="px-1.5 py-2 text-left font-medium" title={apt.customName.trim() || apt.defaultLabel}>
                   {apt.customName.trim() && <span className="block truncate">{apt.customName.trim()}</span>}
                   <span className="block text-sm text-[#B8B4AA]">{apt.floor}° · Int. {apt.unit}</span>
                 </th>
-                <td className="border-l border-white/10 px-0.5 text-center tabular-nums [overflow-wrap:anywhere]">{apt.inhabitants}</td>
+                <td className="border-l border-white/10 px-0.5 py-2 text-center tabular-nums [overflow-wrap:anywhere]">{apt.inhabitants}</td>
                 {apt.shares.slice(firstExpense, firstExpense + columns).map((share) => (
                   <td key={share.expense.id} className={money} title={`€ ${fmt(share.amount)}`}>{fmt(share.amount)}</td>
                 ))}

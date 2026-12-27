@@ -54,4 +54,15 @@ body,
     flex-shrink: 0;
     justify-content: flex-start;
   }
+
+  .reparto-actions > button:first-child {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 11px;
+  }
+
+  .reparto-actions > button:nth-child(2) {
+    flex: 0 0 44px;
+    padding-inline: 8px;
+  }
 }
