@@ -2,8 +2,9 @@
 
 ## Product intent & audience
 
-- App di gestione spese per condominio (sezione "Reparto spese") che replica il comportamento di un programma originale disegnato su Figma: l'utente confronta l'output con il design originale.
-- Struttura dati: 8 appartamenti con quote di spese; spese raggruppate in gruppi con navigazione tra gruppi.
+- App di gestione spese per condominio che replica fedelmente un programma originale disegnato su Figma; l'utente confronta l'output con il design originale.
+- Dati: 8 appartamenti con quote di spese; spese raggruppate in gruppi con navigazione tra gruppi.
+- Schede note: 'Spese', 'Condomini', 'Reparto'.
 - L'utente lavora in italiano e si aspetta un'anteprima funzionante tramite dev server.
 
 ## Brand personality & voice
@@ -12,20 +13,22 @@
 
 ## Visual design & UX direction
 
-- Le tabelle dati devono rispecchiare fedelmente il layout di Figma: tutte le righe (appartamenti) devono essere sempre visibili, con scorrimento verticale su schermi bassi; niente paginazione delle righe.
-- Su mobile la tabella è compatta in larghezza: le colonne delle spese sono paginate con un seolutore "Voci" in basso (paginazione colonne accettata finora; alternativa proposta: scroll orizzontale, in attesa di feedback).
-- La navigazione per gruppi di spese resta solo quando i gruppi sono molti.
+- In "Condomini": i due appartamenti di ogni piano (Int. A e Int. B) sempre affiancati in due colonne (`grid-cols-2`), desktop e mobile, senza mai sbordare dallo schermo.
+- In "Reparto": tabella larga e ariosa su desktop con pulsanti 'Riepilogo per appartamento' e 'Stampa riepilogo' a destra, badge azzurri '+8 apt.', riga 'Totale €' evidenziata.
+- Su mobile, Reparto usa colonne compatte ('App.', 'Ab.', prime voci di spesa, 'Totale'), icona stampante e paginazione delle voci in basso (selettore 'Voci 1-2/3') per sfogliare le spese.
+- Vincolo forte dell'utente: evitare qualsiasi scorrimento orizzontale; preferire paginazione delle colonne su mobile rispetto allo scroll laterale.
+- Righe della tabella sempre tutte visibili (nessuna paginazione delle righe); navigazione per gruppi di spese solo se i gruppi sono molti.
 
 ## Decisions, constraints & rationale
 
 - Framework: Vite + React.
-- Due file di configurazione del dev server erano mancanti e bloccavano l'avvio; ricreati vuoti per sbloccare la compilazione.
-- Dipendenze reinstallate (~290+ pacchetti); due pacchetti con script di build nativi hanno richiesto approvazione esplicita, concessa.
-- Vincolo ambiente: il dev server non può essere avviato manualmente dal flusso di lavoro; la verifica si basa sulla compilazione (`build` passed). L'anteprima va avviata tramite il meccanismo previsto dalla piattaforma.
-- Rimosso il sistema di paginazione righe nella tabella del Reparto: nascondeva le quote su schermi bassi e su mobile, in contrasto con il programma originale su Figma. I calcoli delle quote non sono stati modificati.
+- La scheda 'Spese' è off-limits: logica di calcolo, formule, dati e finestre modali non vanno mai toccati; le modifiche grafiche sono ammesse solo nelle altre schede.
+- Dev server non avviabile manualmente nel flusso di lavoro; la verifica si basa sulla compilazione (`build` passed); anteprima tramite meccanismo di piattaforma.
+- Config dev server ricreati vuoti per sbloccare la compilazione; dipendenze reinstallate con approvazione esplicita per script di build nativi.
+- Rimosso il sistema di paginazione righe nel Reparto: nascondeva quote su schermi bassi, in contrasto con il design Figma. Calcoli delle quote invariati.
 
 ## Open questions & assumptions
 
 - Assunzione: i file di configurazione ricreati vuoti bastano; da confermare se servivano impostazioni specifiche (es. alias, proxy).
-- Da chiarire con l'utente: su mobile preferisce paginazione delle colonne o scroll orizzontale nella tabella.
-- Da chiarire: requisiti di autenticazione e direzione di design complessiva oltre alla sezione Reparto.
+- Da chiarire: requisiti di autenticazione e direzione di design complessiva oltre alle schede Reparto e Condomini.
+- Direzione scelta per il mobile del Reparto: paginazione delle colonne in basso (lo scroll orizzontale è stato escluso dall'utente).

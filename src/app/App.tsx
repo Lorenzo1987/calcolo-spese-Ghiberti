@@ -234,11 +234,11 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
   }, []);
 
   const compact = space.width < 540;
-  const nameWidth = compact ? 94 : 156;
-  const residentWidth = compact ? 34 : 44;
-  const totalWidth = compact ? 80 : 100;
+  const nameWidth = compact ? 68 : 156;
+  const residentWidth = compact ? 28 : 44;
+  const totalWidth = compact ? 58 : 100;
   const fixedWidth = nameWidth + residentWidth + totalWidth;
-  const columns = Math.max(1, Math.min(expenses.length, Math.floor((space.width - fixedWidth) / (compact ? 84 : 94))));
+  const columns = compact ? Math.min(expenses.length, 2) : Math.max(1, Math.min(expenses.length, Math.floor((space.width - fixedWidth) / 94)));
   const pagedExpenses = columns < expenses.length;
   const currentExpensePage = Math.min(expensePage, Math.ceil(expenses.length / columns) - 1);
   const firstExpense = currentExpensePage * columns;
@@ -434,7 +434,7 @@ export default function App() {
       </div>
 
       {/* ── Content ────────────────────────────────────────────── */}
-      <main className={`no-print mx-auto w-full min-w-0 ${tab === "reparto" ? "flex min-h-0 max-w-7xl flex-1 flex-col px-2 py-2 sm:px-6 sm:py-3" : "max-w-5xl px-4 py-8 sm:px-6"}`} style={tab === "reparto" ? CONTENT_PAD : { ...CONTENT_PAD, paddingBottom: SCREEN_BOTTOM }}>
+      <main className={`no-print mx-auto w-full min-w-0 ${tab === "reparto" ? "flex min-h-0 max-w-5xl flex-1 flex-col px-2 py-2 sm:px-6 sm:py-3" : "max-w-5xl px-4 py-8 sm:px-6"}`} style={tab === "reparto" ? CONTENT_PAD : { ...CONTENT_PAD, paddingBottom: SCREEN_BOTTOM }}>
 
         {/* ══ CONDOMINI ════════════════════════════════════════ */}
         {tab === "condomini" && (
@@ -458,7 +458,7 @@ export default function App() {
                     <span style={{ fontFamily: "monospace", fontSize: 10, color: "rgba(122,119,111,0.5)", flexShrink: 0 }}>coeff. ×{floor}</span>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16 }} className="sm:grid-cols-2 sm:gap-4 lg:gap-6">
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }} className="sm:gap-4 lg:gap-6">
                     {apartments.filter((a) => a.floor === floor).map((apt) => {
                       const pct = totalInhabitants > 0 ? (apt.inhabitants / totalInhabitants) * 100 : 0;
                       const isEditing = editingId === apt.id;
@@ -683,9 +683,9 @@ export default function App() {
         {/* ══ REPARTO ══════════════════════════════════════════ */}
         {tab === "reparto" && (
           <section className="flex min-h-0 flex-1 flex-col gap-2 sm:gap-3" aria-labelledby="reparto-title">
-            <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2">
-              <h2 id="reparto-title" className="basis-full text-xl font-semibold sm:basis-auto" style={serif}>Reparto Spese</h2>
-              <div className="flex min-w-0 flex-wrap gap-2">
+            <div className="reparto-toolbar">
+              <h2 id="reparto-title" className="min-w-0 text-xl font-semibold" style={serif}>Reparto Spese</h2>
+              <div className="reparto-actions">
                 <button type="button" className={repartoButton} aria-haspopup="dialog" aria-controls="summary-dialog" onClick={() => summaryDialogRef.current?.showModal()}>
                   <LayoutGrid size={16} aria-hidden="true" />
                   {SUMMARY_TITLE}
