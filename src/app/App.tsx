@@ -63,6 +63,56 @@ const INITIAL_EXPENSES: Expense[] = [
   { id: "acqua-fissa", label: "Acqua Costi Fissi",      amount: "", splitType: "appartamento", fixed: true, emoji: "🚰" },
 ];
 
+const STORAGE_KEY = "reparto-spese-dati";
+const SPLIT_TYPES: SplitType[] = ["appartamento", "abitante", "piano"];
+
+function loadStored(): { apartments: Apartment[]; expenses: Expense[] } | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== "object") return null;
+
+    let apartments: Apartment[] | null = null;
+    if (Array.isArray(data.apartments)) {
+      const stored = new Map<string, Partial<Apartment>>(data.apartments
+        .filter((a: unknown): a is Apartment & Record<string, unknown> => !!a && typeof a === "object" && typeof (a as Apartment).id === "string")
+        .map((a: Apartment) => [a.id, a]));
+      // Merge with defaults so an old or partial save can never break the 8-apartment structure.
+      apartments = INITIAL_APARTMENTS.map((base) => {
+        const saved = stored.get(base.id);
+        if (!saved) return base;
+        return {
+          ...base,
+          customName: typeof saved.customName === "string" ? saved.customName : base.customName,
+          inhabitants: typeof saved.inhabitants === "number" && Number.isFinite(saved.inhabitants) && saved.inhabitants >= 0
+            ? Math.floor(saved.inhabitants)
+            : base.inhabitants,
+        };
+      });
+    }
+
+    let expenses: Expense[] | null = null;
+    if (Array.isArray(data.expenses)) {
+      const parsed = data.expenses.filter((e: unknown): e is Expense =>
+        !!e && typeof e === "object" &&
+        typeof (e as Expense).id === "string" &&
+        typeof (e as Expense).label === "string" &&
+        typeof (e as Expense).amount === "string" &&
+        SPLIT_TYPES.includes((e as Expense).splitType) &&
+        typeof (e as Expense).fixed === "boolean" &&
+        typeof (e as Expense).emoji === "string"
+      );
+      if (parsed.length > 0 || data.expenses.length === 0) expenses = parsed;
+    }
+
+    if (!apartments && !expenses) return null;
+    return { apartments: apartments ?? INITIAL_APARTMENTS, expenses: expenses ?? INITIAL_EXPENSES };
+  } catch {
+    return null;
+  }
+}
+
 const SPLIT_LABELS: Record<SplitType, { short: string; long: string; cls: string }> = {
   appartamento: { short: "+8 apt.", long: "Per Appartamento", cls: "border-blue-500/40 text-blue-400" },
   abitante:     { short: "+ ab.",   long: "Per Abitante",     cls: "border-emerald-500/40 text-emerald-400" },
@@ -307,8 +357,8 @@ function RepartoTable({ apartments, expenses, totalInhabitants, totalExpenses }:
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("condomini");
-  const [apartments, setApartments] = useState<Apartment[]>(INITIAL_APARTMENTS);
-  const [expenses, setExpenses] = useState<Expense[]>(INITIAL_EXPENSES);
+  const [apartments, setApartments] = useState<Apartment[]>(() => loadStored()?.apartments ?? INITIAL_APARTMENTS);
+  const [expenses, setExpenses] = useState<Expense[]>(() => loadStored()?.expenses ?? INITIAL_EXPENSES);
   const [newLabel, setNewLabel] = useState("");
   const [newSplit, setNewSplit] = useState<SplitType>("appartamento");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -323,6 +373,25 @@ export default function App() {
     window.addEventListener("beforeprint", preparePrint);
     return () => window.removeEventListener("beforeprint", preparePrint);
   }, [preparePrint]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ apartments, expenses }));
+    } catch {
+      // Storage unavailable (private mode, quota): the app keeps working without persistence.
+    }
+  }, [apartments, expenses]);
+
+  const resetData = () => {
+    if (!window.confirm("Azzera tutti i dati? Nominativi, abitanti e spese torneranno ai valori iniziali.")) return;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors: resetting in-memory state is enough.
+    }
+    setApartments(INITIAL_APARTMENTS);
+    setExpenses(INITIAL_EXPENSES);
+  };
 
   const totalInhabitants = useMemo(() => apartments.reduce((s, a) => s + a.inhabitants, 0), [apartments]);
   const totalFloorCoeff  = useMemo(() => apartments.reduce((s, a) => s + a.floor, 0), [apartments]);
@@ -740,6 +809,19 @@ export default function App() {
           </section>
         )}
       </main>
+
+      {/* ── Reset (discreet, bottom of the page) ────────────────── */}
+      <div className="no-print mx-auto w-full max-w-5xl px-4 pb-4 pt-2 sm:px-6" style={{ ...CONTENT_PAD, paddingBottom: SCREEN_BOTTOM }}>
+        <div className="flex justify-center">
+          <button
+            type="button"
+            onClick={resetData}
+            style={{ fontFamily: "monospace", fontSize: 11, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A776F", background: "none", border: "1px solid rgba(255,255,255,0.09)", borderRadius: 6, padding: "6px 12px", cursor: "pointer" }}
+          >
+            Azzera dati
+          </button>
+        </div>
+      </div>
 
       {/* ── Print-only summary (always in DOM, hidden on screen) ── */}
       <section id="print-summary" ref={printSummaryRef} aria-labelledby="print-summary-title">
